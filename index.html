@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>八字 · BaZi AI Oracle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;600;900&family=Noto+Sans+Thai:wght@300;400;500;600&family=IM+Fell+English+SC&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #0a0805;
+      --paper: #f5efe0;
+      --gold: #c9a84c;
+      --gold-light: #e8c97a;
+      --gold-dim: #7a6030;
+      --crimson: #8b1a1a;
+      --jade: #2d6a4f;
+      --smoke: rgba(201,168,76,0.08);
+      --glow: rgba(201,168,76,0.18);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--ink) url('https://shantilink-ai-assets-prod.s3.ap-southeast-1.amazonaws.com/public%2Fai-horo-demo%2Fbg-celestial.jpg') center top / cover fixed;
+      color: var(--paper);
+      font-family: 'Noto Sans Thai', sans-serif;
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background: rgba(10,8,5,0.82);
+      pointer-events: none;
+    }
+
+    /* ── STARFIELD ── */
+    #stars {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(201,168,76,0.07) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 40% at 80% 110%, rgba(139,26,26,0.09) 0%, transparent 60%);
+    }
+
+    /* ── BAGUA EMBLEM ── */
+    .bagua-img {
+      width: 120px; height: 120px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 20px;
+      animation: float 6s ease-in-out infinite;
+      filter: drop-shadow(0 0 24px rgba(201,168,76,0.45));
+    }
+
+    /* ── GOLD DIVIDER IMAGE ── */
+    .img-divider {
+      width: 100%;
+      max-width: 500px;
+      height: 24px;
+      object-fit: cover;
+      display: block;
+      margin: 8px auto 8px;
+      opacity: 0.55;
+    }
+
+    /* ── FIVE ELEMENTS PANEL ── */
+    .five-elements-panel {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      background: rgba(201,168,76,0.04);
+      border: 1px solid rgba(201,168,76,0.12);
+      border-radius: 2px;
+      padding: 24px 28px;
+      margin-bottom: 16px;
+    }
+    .five-elements-panel img {
+      width: 110px; height: 110px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 16px rgba(201,168,76,0.3));
+    }
+    .five-elements-text {
+      flex: 1;
+    }
+    .five-elements-text .info-block-title {
+      margin-bottom: 8px;
+    }
+    @media (max-width: 540px) {
+      .five-elements-panel { flex-direction: column; text-align: center; }
+    }
+
+    /* ── LAYOUT ── */
+    .wrap {
+      position: relative; z-index: 2;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      text-align: center;
+      padding: 72px 0 48px;
+      position: relative;
+    }
+    header::after {
+      content: '';
+      display: block;
+      width: 120px; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 32px auto 0;
+    }
+
+    .trigram {
+      font-size: 32px;
+      letter-spacing: 10px;
+      color: var(--gold-dim);
+      margin-bottom: 4px;
+      display: block;
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-6px); }
+    }
+
+    h1 {
+      font-family: 'Noto Serif TC', serif;
+      font-weight: 900;
+      font-size: clamp(36px, 7vw, 72px);
+      letter-spacing: 0.12em;
+      color: var(--gold);
+      text-shadow: 0 0 40px rgba(201,168,76,0.4);
+      line-height: 1;
+    }
+    .subtitle {
+      font-family: 'IM Fell English SC', serif;
+      font-size: 13px;
+      letter-spacing: 0.35em;
+      color: var(--gold-dim);
+      margin-top: 10px;
+      text-transform: uppercase;
+    }
+
+    /* ── FORM CARD ── */
+    .form-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(201,168,76,0.2);
+      border-radius: 2px;
+      padding: 40px;
+      margin-bottom: 40px;
+      position: relative;
+    }
+    .form-card::before {
+      content: '☰';
+      position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+      background: var(--ink);
+      padding: 0 12px;
+      color: var(--gold-dim);
+      font-size: 18px;
+    }
+
+    .form-title {
+      font-family: 'Noto Serif TC', serif;
+      font-size: 12px;
+      letter-spacing: 0.3em;
+      color: var(--gold-dim);
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      text-align: center;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .form-grid.two-col { grid-template-columns: repeat(2, 1fr); }
+    .form-grid.full    { grid-template-columns: 1fr; margin-top: 16px; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    label {
+      font-size: 10px;
+      letter-spacing: 0.25em;
+      color: var(--gold-dim);
+      text-transform: uppercase;
+    }
+    input, select {
+      background: rgba(201,168,76,0.06);
+      border: 1px solid rgba(201,168,76,0.2);
+      border-radius: 1px;
+      color: var(--paper);
+      font-family: 'Noto Sans Thai', sans-serif;
+      font-size: 15px;
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+      -webkit-appearance: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--gold);
+      background: rgba(201,168,76,0.1);
+    }
+    input::placeholder { color: rgba(245,239,224,0.2); }
+    select option { background: #1a1510; color: var(--paper); }
+
+    .divider {
+      border: none;
+      border-top: 1px solid rgba(201,168,76,0.1);
+      margin: 24px 0;
+    }
+
+    .btn-submit {
+      width: 100%;
+      background: linear-gradient(135deg, #8b6914, #c9a84c, #8b6914);
+      background-size: 200% 100%;
+      border: none;
+      border-radius: 1px;
+      color: var(--ink);
+      font-family: 'Noto Serif TC', serif;
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: 0.3em;
+      padding: 16px;
+      cursor: pointer;
+      transition: background-position 0.4s, transform 0.15s, box-shadow 0.3s;
+      box-shadow: 0 4px 24px rgba(201,168,76,0.2);
+    }
+    .btn-submit:hover {
+      background-position: 100% 0;
+      box-shadow: 0 4px 32px rgba(201,168,76,0.45);
+      transform: translateY(-1px);
+    }
+    .btn-submit:active { transform: translateY(0); }
+    .btn-submit:disabled {
+      opacity: 0.5; cursor: not-allowed; transform: none;
+    }
+
+    /* ── LOADER ── */
+    #loader {
+      display: none;
+      text-align: center;
+      padding: 60px 0;
+    }
+    .oracle-spin {
+      width: 80px; height: 80px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 20px;
+      animation: spin 4s linear infinite;
+      filter: drop-shadow(0 0 20px rgba(201,168,76,0.5));
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text {
+      font-family: 'Noto Serif TC', serif;
+      font-size: 13px;
+      letter-spacing: 0.3em;
+      color: var(--gold-dim);
+    }
+    .loader-dots::after {
+      content: '';
+      animation: dots 1.5s steps(4) infinite;
+    }
+    @keyframes dots {
+      0%   { content: ''; }
+      25%  { content: '·'; }
+      50%  { content: '··'; }
+      75%  { content: '···'; }
+      100% { content: '····'; }
+    }
+
+    /* ── RESULT ── */
+    #result { display: none; }
+
+    .result-header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid rgba(201,168,76,0.15);
+    }
+    .result-header .day-master-label {
+      font-family: 'IM Fell English SC', serif;
+      font-size: 11px;
+      letter-spacing: 0.4em;
+      color: var(--gold-dim);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .day-master-name {
+      font-family: 'Noto Serif TC', serif;
+      font-weight: 900;
+      font-size: clamp(22px, 4vw, 34px);
+      color: var(--gold);
+      text-shadow: 0 0 30px rgba(201,168,76,0.35);
+    }
+    .chart-overview {
+      margin-top: 14px;
+      font-size: 15px;
+      line-height: 1.8;
+      color: rgba(245,239,224,0.75);
+      max-width: 600px;
+      margin-left: auto; margin-right: auto;
+    }
+
+    /* ── PILLARS ── */
+    .section-label {
+      font-family: 'IM Fell English SC', serif;
+      font-size: 10px;
+      letter-spacing: 0.4em;
+      color: var(--gold-dim);
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .section-label::before, .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(201,168,76,0.15);
+    }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 36px;
+    }
+    .pillar-card {
+      background: rgba(201,168,76,0.05);
+      border: 1px solid rgba(201,168,76,0.15);
+      border-radius: 2px;
+      padding: 18px 14px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s, background 0.3s;
+    }
+    .pillar-card:hover {
+      border-color: rgba(201,168,76,0.4);
+      background: rgba(201,168,76,0.09);
+    }
+    .pillar-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      opacity: 0.5;
+    }
+    .pillar-label {
+      font-size: 9px;
+      letter-spacing: 0.3em;
+      color: var(--gold-dim);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .pillar-text {
+      font-size: 13px;
+      line-height: 1.6;
+      color: rgba(245,239,224,0.8);
+    }
+
+    /* ── INFO BLOCKS ── */
+    .info-block {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(201,168,76,0.12);
+      border-left: 3px solid var(--gold-dim);
+      border-radius: 0 2px 2px 0;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+    .info-block-title {
+      font-family: 'IM Fell English SC', serif;
+      font-size: 10px;
+      letter-spacing: 0.35em;
+      color: var(--gold);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    .info-block-body {
+      font-size: 14px;
+      line-height: 1.8;
+      color: rgba(245,239,224,0.75);
+    }
+
+    /* ── TAGS (strengths / challenges) ── */
+    .tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .tag {
+      padding: 5px 14px;
+      border-radius: 1px;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+    }
+    .tag-strength {
+      background: rgba(45,106,79,0.25);
+      border: 1px solid rgba(45,106,79,0.5);
+      color: #6fcf97;
+    }
+    .tag-challenge {
+      background: rgba(139,26,26,0.25);
+      border: 1px solid rgba(139,26,26,0.5);
+      color: #eb5757;
+    }
+
+    /* ── ADVICE BOX ── */
+    .advice-box {
+      background: linear-gradient(135deg, rgba(201,168,76,0.07), rgba(201,168,76,0.03));
+      border: 1px solid rgba(201,168,76,0.25);
+      border-radius: 2px;
+      padding: 28px 32px;
+      margin-top: 32px;
+      text-align: center;
+      position: relative;
+    }
+    .advice-box::before {
+      content: '☯';
+      position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+      background: var(--ink);
+      padding: 0 12px;
+      color: var(--gold);
+      font-size: 20px;
+    }
+    .advice-label {
+      font-family: 'IM Fell English SC', serif;
+      font-size: 10px;
+      letter-spacing: 0.4em;
+      color: var(--gold-dim);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .advice-text {
+      font-size: 15px;
+      line-height: 1.9;
+      color: rgba(245,239,224,0.85);
+      font-style: italic;
+    }
+
+    /* ── ERROR ── */
+    #error-box {
+      display: none;
+      background: rgba(139,26,26,0.15);
+      border: 1px solid rgba(139,26,26,0.4);
+      border-radius: 2px;
+      padding: 20px 24px;
+      color: #eb5757;
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 40px 0 20px;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--gold-dim);
+      border-top: 1px solid rgba(201,168,76,0.08);
+    }
+
+    /* ── FADE IN ANIMATION ── */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(16px);
+      animation: fadeUp 0.5s ease forwards;
+    }
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up:nth-child(1) { animation-delay: 0.05s; }
+    .fade-up:nth-child(2) { animation-delay: 0.12s; }
+    .fade-up:nth-child(3) { animation-delay: 0.19s; }
+    .fade-up:nth-child(4) { animation-delay: 0.26s; }
+    .fade-up:nth-child(5) { animation-delay: 0.33s; }
+    .fade-up:nth-child(6) { animation-delay: 0.40s; }
+    .fade-up:nth-child(7) { animation-delay: 0.47s; }
+    .fade-up:nth-child(8) { animation-delay: 0.54s; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 600px) {
+      .form-card { padding: 24px 20px; }
+      .form-grid { grid-template-columns: repeat(2, 1fr); }
+      .pillars-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div id="stars"></div>
+
+  <div class="wrap">
+
+    <!-- HEADER -->
+    <header>
+      <!-- BAGUA LOGO SVG -->
+      <svg class="bagua-img" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bagua">
+        <defs>
+          <radialGradient id="glowGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#e8c97a" stop-opacity="0.25"/>
+            <stop offset="100%" stop-color="#c9a84c" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <!-- glow -->
+        <circle cx="60" cy="60" r="58" fill="url(#glowGrad)"/>
+        <!-- outer ring -->
+        <circle cx="60" cy="60" r="56" fill="none" stroke="#c9a84c" stroke-width="0.8" opacity="0.5"/>
+        <!-- 8 trigrams at 45° steps, r=42 -->
+        <!-- each trigram: 3 lines, yang=solid bar, yin=two halves -->
+        <!-- N(0°) ☰ Qian — 3 yang -->
+        <g transform="rotate(0,60,60) translate(60,18)">
+          <line x1="-7" y1="-4" x2="7" y2="-4" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="0"  x2="7" y2="0"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="4"  x2="7" y2="4"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <!-- NE(45°) ☱ Dui — yin yang yang -->
+        <g transform="rotate(45,60,60) translate(60,18)">
+          <line x1="-7" y1="-4" x2="-2" y2="-4" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="2"  y1="-4" x2="7"  y2="-4" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="0"  x2="7" y2="0"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="4"  x2="7" y2="4"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <!-- E(90°) ☲ Li — yang yin yang -->
+        <g transform="rotate(90,60,60) translate(60,18)">
+          <line x1="-7" y1="-4" x2="7" y2="-4" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="0"  x2="-2" y2="0"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="2"  y1="0"  x2="7"  y2="0"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="4"  x2="7" y2="4"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <!-- SE(135°) ☳ Zhen — yang yang yin -->
+        <g transform="rotate(135,60,60) translate(60,18)">
+          <line x1="-7" y1="-4" x2="7" y2="-4" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="0"  x2="7" y2="0"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="4"  x2="-2" y2="4"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="2"  y1="4"  x2="7"  y2="4"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <!-- S(180°) ☷ Kun — 3 yin -->
+        <g transform="rotate(180,60,60) translate(60,18)">
+          <line x1="-7" y1="-4" x2="-2" y2="-4" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="2"  y1="-4" x2="7"  y2="-4" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="0"  x2="-2" y2="0"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="2"  y1="0"  x2="7"  y2="0"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="4"  x2="-2" y2="4"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="2"  y1="4"  x2="7"  y2="4"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <!-- SW(225°) ☴ Xun — yin yang yang -->
+        <g transform="rotate(225,60,60) translate(60,18)">
+          <line x1="-7" y1="-4" x2="-2" y2="-4" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="2"  y1="-4" x2="7"  y2="-4" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="0"  x2="7" y2="0"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="4"  x2="7" y2="4"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <!-- W(270°) ☵ Kan — yin yang yin -->
+        <g transform="rotate(270,60,60) translate(60,18)">
+          <line x1="-7" y1="-4" x2="-2" y2="-4" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="2"  y1="-4" x2="7"  y2="-4" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="0"  x2="7" y2="0"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="4"  x2="-2" y2="4"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="2"  y1="4"  x2="7"  y2="4"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <!-- NW(315°) ☶ Gen — yang yin yin -->
+        <g transform="rotate(315,60,60) translate(60,18)">
+          <line x1="-7" y1="-4" x2="7" y2="-4" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="0"  x2="-2" y2="0"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="2"  y1="0"  x2="7"  y2="0"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="-7" y1="4"  x2="-2" y2="4"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="2"  y1="4"  x2="7"  y2="4"  stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <!-- inner ring -->
+        <circle cx="60" cy="60" r="28" fill="none" stroke="#c9a84c" stroke-width="0.7" opacity="0.4"/>
+        <!-- yin-yang base circle -->
+        <circle cx="60" cy="60" r="22" fill="#0a0805" stroke="#c9a84c" stroke-width="0.8"/>
+        <!-- yang half (top) -->
+        <path d="M60,38 A22,22 0 0,1 60,82 A11,11 0 0,1 60,60 A11,11 0 0,0 60,38 Z" fill="#c9a84c"/>
+        <!-- yin dot in yang -->
+        <circle cx="60" cy="49" r="3.5" fill="#0a0805"/>
+        <!-- yang dot in yin -->
+        <circle cx="60" cy="71" r="3.5" fill="#c9a84c"/>
+        <!-- yin-yang divider ring -->
+        <circle cx="60" cy="60" r="22" fill="none" stroke="#c9a84c" stroke-width="0.8" opacity="0.6"/>
+      </svg>
+      <span class="trigram">☰ ☱ ☲ ☳</span>
+      <h1>八字</h1>
+      <p class="subtitle">BaZi · Four Pillars AI Oracle</p>
+      <img class="img-divider"
+           src="https://shantilink-ai-assets-prod.s3.ap-southeast-1.amazonaws.com/public%2Fai-horo-demo%2Fdivider-gold.png"
+           alt="" />
+    </header>
+
+    <!-- FORM -->
+    <div class="form-card">
+      <p class="form-title">กรอกข้อมูลเกิด · Birth Data</p>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>ปี · Year</label>
+          <input type="number" id="year" placeholder="1990" value="1990" min="1900" max="2100" />
+        </div>
+        <div class="field">
+          <label>เดือน · Month</label>
+          <input type="number" id="month" placeholder="5" value="5" min="1" max="12" />
+        </div>
+        <div class="field">
+          <label>วัน · Day</label>
+          <input type="number" id="day" placeholder="15" value="15" min="1" max="31" />
+        </div>
+      </div>
+
+      <div class="form-grid two-col" style="margin-top:16px">
+        <div class="field">
+          <label>ชั่วโมง · Hour</label>
+          <input type="number" id="hour" placeholder="10" value="10" min="0" max="23" />
+        </div>
+        <div class="field">
+          <label>นาที · Minute</label>
+          <input type="number" id="minute" placeholder="30" value="30" min="0" max="59" />
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="form-grid two-col">
+        <div class="field">
+          <label>Latitude</label>
+          <input type="number" id="lat" placeholder="13.7563" value="13.7563" step="0.0001" />
+        </div>
+        <div class="field">
+          <label>Longitude</label>
+          <input type="number" id="lng" placeholder="100.5018" value="100.5018" step="0.0001" />
+        </div>
+      </div>
+
+      <div class="form-grid full">
+        <div class="field">
+          <label>เมือง · City</label>
+          <input type="text" id="city" placeholder="Bangkok" value="Bangkok" />
+        </div>
+      </div>
+
+      <div class="form-grid two-col" style="margin-top:16px">
+        <div class="field">
+          <label>เพศ · Sex</label>
+          <select id="sex">
+            <option value="M">ชาย · Male</option>
+            <option value="F">หญิง · Female</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>มาตรฐานเวลา · Time Standard</label>
+          <select id="time_standard">
+            <option value="civil">Civil (Local Clock)</option>
+            <option value="true_solar">True Solar (Relative)</option>
+            <option value="true_solar_absolute">True Solar (Absolute)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid full" style="margin-top:24px">
+        <button class="btn-submit" id="btn-submit" onclick="callOracle()">
+          ☰ &nbsp; เปิดดวง · Reveal Destiny
+        </button>
+      </div>
+    </div>
+
+    <!-- ERROR -->
+    <div id="error-box"></div>
+
+    <!-- LOADER -->
+    <div id="loader">
+      <!-- LOADER SVG -->
+      <svg class="oracle-spin" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="loaderGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#e8c97a" stop-opacity="0.15"/>
+            <stop offset="100%" stop-color="#c9a84c" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="40" cy="40" r="38" fill="url(#loaderGlow)"/>
+        <!-- outer track -->
+        <circle cx="40" cy="40" r="34" fill="none" stroke="#7a6030" stroke-width="1" opacity="0.3"/>
+        <!-- outer spinning arc -->
+        <circle cx="40" cy="40" r="34" fill="none"
+          stroke="#c9a84c" stroke-width="2.5" stroke-linecap="round"
+          stroke-dasharray="60 154" stroke-dashoffset="0">
+          <animateTransform attributeName="transform" type="rotate"
+            from="0 40 40" to="360 40 40" dur="1.2s" repeatCount="indefinite"/>
+        </circle>
+        <!-- mid track -->
+        <circle cx="40" cy="40" r="25" fill="none" stroke="#7a6030" stroke-width="1" opacity="0.2"/>
+        <!-- mid spinning arc (counter) -->
+        <circle cx="40" cy="40" r="25" fill="none"
+          stroke="#e8c97a" stroke-width="2" stroke-linecap="round"
+          stroke-dasharray="35 122" stroke-dashoffset="0">
+          <animateTransform attributeName="transform" type="rotate"
+            from="360 40 40" to="0 40 40" dur="1.8s" repeatCount="indefinite"/>
+        </circle>
+        <!-- inner track -->
+        <circle cx="40" cy="40" r="16" fill="none" stroke="#7a6030" stroke-width="1" opacity="0.2"/>
+        <!-- inner spinning arc -->
+        <circle cx="40" cy="40" r="16" fill="none"
+          stroke="#c9a84c" stroke-width="2" stroke-linecap="round"
+          stroke-dasharray="20 81" stroke-dashoffset="0">
+          <animateTransform attributeName="transform" type="rotate"
+            from="0 40 40" to="360 40 40" dur="0.9s" repeatCount="indefinite"/>
+        </circle>
+        <!-- centre dot -->
+        <circle cx="40" cy="40" r="3" fill="#c9a84c" opacity="0.9"/>
+      </svg>
+      <p class="loader-text">กำลังอ่านดวง · Consulting the Oracle<span class="loader-dots"></span></p>
+    </div>
+
+    <!-- RESULT -->
+    <div id="result"></div>
+
+    <!-- FOOTER -->
+    <footer>
+      <p>八字 · BaZi Oracle &nbsp;·&nbsp; Powered by FreeAstroAPI + Gemini 2.0 Flash</p>
+      <p style="margin-top:6px; color: rgba(122,96,48,0.5);">n8n · AI Demo</p>
+    </footer>
+
+  </div>
+
+  <script>
+    const API_URL = 'https://n8n-dev.shantilink.com/webhook/freeastro-bazi';
+
+    async function callOracle() {
+      const btn = document.getElementById('btn-submit');
+      const loader = document.getElementById('loader');
+      const result = document.getElementById('result');
+      const errorBox = document.getElementById('error-box');
+
+      // Collect inputs
+      const payload = {
+        year:          parseInt(document.getElementById('year').value),
+        month:         parseInt(document.getElementById('month').value),
+        day:           parseInt(document.getElementById('day').value),
+        hour:          parseInt(document.getElementById('hour').value),
+        minute:        parseInt(document.getElementById('minute').value),
+        lat:           parseFloat(document.getElementById('lat').value),
+        lng:           parseFloat(document.getElementById('lng').value),
+        city:          document.getElementById('city').value.trim(),
+        sex:           document.getElementById('sex').value,
+        time_standard: document.getElementById('time_standard').value,
+        include_pinyin: true,
+        include_stars: true,
+        include_interactions: true,
+        include_professional: true
+      };
+
+      // UI — loading state
+      btn.disabled = true;
+      btn.textContent = '☰  กำลังอ่านดวง...';
+      result.style.display = 'none';
+      errorBox.style.display = 'none';
+      loader.style.display = 'block';
+      result.innerHTML = '';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+        const data = await res.json();
+
+        loader.style.display = 'none';
+        renderResult(data);
+
+      } catch (err) {
+        loader.style.display = 'none';
+        errorBox.style.display = 'block';
+        errorBox.textContent = `⚠ เกิดข้อผิดพลาด: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '☰   เปิดดวง · Reveal Destiny';
+      }
+    }
+
+    function safe(val, fallback = '—') {
+      return (val !== undefined && val !== null && val !== '') ? val : fallback;
+    }
+
+    function renderResult(data) {
+      const result = document.getElementById('result');
+      const s = data?.output?.summary ?? data?.ai_summary?.summary;
+
+      if (!s) {
+        document.getElementById('error-box').style.display = 'block';
+        document.getElementById('error-box').textContent = '⚠ ไม่พบข้อมูลจาก AI กรุณาลองใหม่อีกครั้ง';
+        return;
+      }
+
+      const strengths = Array.isArray(s.strengths) ? s.strengths : [];
+      const challenges = Array.isArray(s.challenges) ? s.challenges : [];
+
+      const pillars = s.pillars || {};
+      const pillarDefs = [
+        { key: 'year',  label: '年 · Year' },
+        { key: 'month', label: '月 · Month' },
+        { key: 'day',   label: '日 · Day' },
+        { key: 'hour',  label: '時 · Hour' },
+      ];
+
+      result.innerHTML = `
+        <div class="result-header fade-up">
+          <div class="day-master-label">Day Master · เจ้าชะตา</div>
+          <div class="day-master-name">${safe(s.day_master)}</div>
+          <p class="chart-overview">${safe(s.chart_overview)}</p>
+        </div>
+
+        <div class="fade-up">
+          <div class="section-label">สี่เสาหลัก · Four Pillars</div>
+          <div class="pillars-grid">
+            ${pillarDefs.map(p => `
+              <div class="pillar-card">
+                <div class="pillar-label">${p.label}</div>
+                <div class="pillar-text">${safe(pillars[p.key])}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="fade-up">
+          <div class="section-label">การวิเคราะห์ · Analysis</div>
+          <div class="five-elements-panel">
+            <img src="https://shantilink-ai-assets-prod.s3.ap-southeast-1.amazonaws.com/public%2Fai-horo-demo%2Ffive-elements.png" alt="Wu Xing" />
+            <div class="five-elements-text">
+              <div class="info-block-title">⊕ สมดุลธาตุ · Element Balance</div>
+              <div class="info-block-body">${safe(s.element_balance)}</div>
+            </div>
+          </div>
+
+          <div class="info-block">
+            <div class="info-block-title">✦ ดาวมงคล · Notable Stars</div>
+            <div class="info-block-body">${safe(s.notable_stars)}</div>
+          </div>
+
+          <div class="info-block">
+            <div class="info-block-title">⚡ ปฏิกิริยา · Interactions</div>
+            <div class="info-block-body">${safe(s.interactions)}</div>
+          </div>
+        </div>
+
+        <div class="fade-up">
+          <div class="section-label">จุดแข็ง–จุดอ่อน · Strengths & Challenges</div>
+          <div class="info-block">
+            <div class="info-block-title">◈ จุดแข็ง · Strengths</div>
+            <div class="tags-row">
+              ${strengths.map(t => `<span class="tag tag-strength">${t}</span>`).join('') || '<span style="opacity:0.4">—</span>'}
+            </div>
+          </div>
+          <div class="info-block">
+            <div class="info-block-title">◇ ความท้าทาย · Challenges</div>
+            <div class="tags-row">
+              ${challenges.map(t => `<span class="tag tag-challenge">${t}</span>`).join('') || '<span style="opacity:0.4">—</span>'}
+            </div>
+          </div>
+        </div>
+
+        <div class="fade-up">
+          <div class="section-label">ช่วงดาวยุน · Luck Cycle</div>
+          <div class="info-block">
+            <div class="info-block-title">◎ ช่วงดาวยุนปัจจุบัน</div>
+            <div class="info-block-body">${safe(s.luck_cycle_now)}</div>
+          </div>
+        </div>
+
+        <div class="fade-up">
+          <div class="section-label">วิเคราะห์เชิงลึก · Professional Analysis</div>
+          <div class="info-block">
+            <div class="info-block-title">⊞ การวิเคราะห์อาชีพและชีวิต</div>
+            <div class="info-block-body">${safe(s.professional_analysis)}</div>
+          </div>
+        </div>
+
+        <div class="fade-up">
+          <div class="advice-box">
+            <div class="advice-label">คำแนะนำจากเทพ · Oracle's Guidance</div>
+            <div class="advice-text">${safe(s.overall_advice)}</div>
+          </div>
+        </div>
+      `;
+
+      result.style.display = 'block';
+      result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  </script>
+</body>
+</html>
